@@ -69,7 +69,7 @@ function telaComecar() {
     <label>Usuário do GitHub<input id="dono" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>Repositório de dados (privado)<input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>Chave de acesso<input id="token" type="password" autocomplete="off"></label>
-    <label>A chave vence em<input id="vence" type="date"></label>
+    <label>A chave vence em (em branco se não vence)<input id="vence" type="date"></label>
     <label>Arquivo de importação (se tiver)<input id="arquivo" type="file" accept=".json"></label>
     <div id="eu"><label>Seu nome<input id="nome" autocomplete="off"></label></div>${campoPin}
     <p id="erro" role="alert"></p><button class="prim" id="criar">Criar</button><button class="sec" id="voltar">Voltar</button></main>`);

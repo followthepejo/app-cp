@@ -55,7 +55,7 @@ async function falhou(ctx, j, x) { if (!(await ctx.cofre.temLigacao())) location
 function ligarAparelho(ctx) {
   const eu = ctx.lig.pessoaId;
   janela('Ligar outro aparelho', html`<div class="form"><label>De quem é o aparelho?<select id="lig-pessoa">${ctx.dados.pessoas.filter((p) => !p.arquivada).map((p) => html`<option value="${p.id}"${p.id === eu && html` selected`}>${p.nome}</option>`)}</select></label>
-    <div id="lig-outra" class="form"><p class="sub">Use a chave do GitHub criada para essa pessoa. Se for o seu aparelho, deixe em branco para usar a mesma.</p><label>Chave de acesso<input id="lig-token" type="password" autocomplete="off"></label><label>Vence em<input id="lig-vence" type="date"></label></div>
+    <div id="lig-outra" class="form"><p class="sub">Use a chave do GitHub criada para essa pessoa. Se for o seu aparelho, deixe em branco para usar a mesma.</p><label>Chave de acesso<input id="lig-token" type="password" autocomplete="off"></label><label>Vence em (em branco se não vence)<input id="lig-vence" type="date"></label></div>
     <p id="erro" role="alert"></p><button type="button" class="prim" id="lig-gerar">Gerar código</button><div id="lig-saida" class="form"></div></div>`, (j) => {
     $('#lig-gerar', j).onclick = (e) => ocupado(e.currentTarget, async () => {
       erroEm(j, '');
@@ -72,7 +72,7 @@ function ligarAparelho(ctx) {
   });
 }
 function trocarChave(ctx) {
-  janela('Trocar chave do GitHub', html`<div class="form"><label>Seu PIN<input id="t-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><label>Chave nova<input id="t-token" type="password" autocomplete="off"></label><label>Vence em<input id="t-vence" type="date"></label><p id="erro" role="alert"></p><button type="button" class="prim" id="t-salvar">Trocar chave</button></div>`, (j, fechar) => {
+  janela('Trocar chave do GitHub', html`<div class="form"><label>Seu PIN<input id="t-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><label>Chave nova<input id="t-token" type="password" autocomplete="off"></label><label>Vence em (em branco se não vence)<input id="t-vence" type="date"></label><p id="erro" role="alert"></p><button type="button" class="prim" id="t-salvar">Trocar chave</button></div>`, (j, fechar) => {
     $('#t-salvar', j).onclick = (e) => ocupado(e.currentTarget, async () => {
       erroEm(j, '');
       try {

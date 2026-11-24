@@ -1,7 +1,7 @@
 // Guarda uma versão inteira do app no aparelho: abre sem internet e nunca mistura arquivos de versões diferentes.
 // scripts/publicar.mjs troca VERSAO a cada publicação; o aparelho baixa a nova inteira e passa a usá-la.
 // Outros apps no mesmo endereço têm os próprios caches: este só mexe nos que começam com "app-cp-".
-const VERSAO = '8269f9973937';
+const VERSAO = 'ed5c373050f2';
 const CACHE = `app-cp-${VERSAO}`;
 const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'manifest.webmanifest',
   'fontes/nunito-400.woff2', 'fontes/nunito-600.woff2', 'fontes/nunito-700.woff2',
