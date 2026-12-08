@@ -25,7 +25,30 @@ small { display: block; font-size: 13px; }
 /* entrada */
 .entrada { max-width: 420px; margin: 0 auto; min-height: 100dvh; padding: calc(32px + var(--seg-t)) 20px calc(24px + var(--seg-b)); display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 .entrada h1 { font-size: 30px; }
-.so-pin input { text-align: center; letter-spacing: .5em; font-size: 28px; min-height: 64px; }
+/* tela do PIN: igual à do Controle Financeiro, fixa como a tela de bloqueio do celular */
+.tela-pin { align-items: center; text-align: center; gap: 8px; }
+.tela-pin h1 { font-size: 22px; }
+.entrada-logo { border-radius: 20px; margin-bottom: 6px; box-shadow: 0 10px 40px rgba(212, 160, 23, .3); }
+body.travada { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; }
+body.travada .entrada { position: fixed; inset: 0; min-height: 0; height: 100%; overflow: hidden; }
+.pin-pontos { display: flex; gap: 16px; justify-content: center; margin: 18px 0 22px; }
+.pin-pontos i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--sutil); transition: .12s; }
+.pin-pontos i.cheio { background: var(--acento-texto); border-color: var(--acento-texto); transform: scale(1.1); }
+.teclado { display: grid; grid-template-columns: repeat(3, 76px); gap: 14px 26px; justify-content: center; touch-action: manipulation; }
+.teclado button { position: relative; overflow: hidden; width: 76px; height: 76px; border-radius: 50%; border: none; background: var(--painel2); font-size: 1.7rem; font-weight: 400; display: grid; place-items: center; -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-touch-callout: none; }
+.teclado button:active { background: var(--acento); }
+.teclado button[data-n=x], .teclado button[data-n=x]:active { background: transparent; }
+.teclado .onda { position: absolute; border-radius: 50%; background: var(--acento); opacity: .45; transform: scale(0); pointer-events: none; }
+.tela-pin #erro { min-height: 1.4em; margin-top: 10px; }
+.link { background: none; border: none; color: var(--sutil); font-size: 14px; padding: 8px; text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pin-pontos i.cheio { animation: ponto-pop .22s ease-out; }
+  .pin-pontos.errou { animation: tremer .38s ease; }
+  .teclado .onda { animation: onda .5s ease-out forwards; }
+}
+@keyframes ponto-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.35); } 100% { transform: scale(1.1); } }
+@keyframes tremer { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+@keyframes onda { to { transform: scale(2.6); opacity: 0; } }
 #erro { color: var(--perigo); font-size: 14px; min-height: 1.4em; }
 
 /* casca */
@@ -104,3 +127,4 @@ dialog header { position: sticky; top: 0; z-index: 1; background: var(--painel);
 #aviso.on { opacity: 1; pointer-events: auto; } #aviso button { border: 0; background: none; color: inherit; text-decoration: underline; font-weight: 700; min-height: 32px; }
 @media (min-width: 900px) { #aviso { bottom: 28px; } }
 @media (prefers-reduced-motion: no-preference) { #aviso { transition: opacity .2s; } }
+.segredo { -webkit-text-security: disc; }

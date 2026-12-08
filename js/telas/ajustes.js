@@ -3,7 +3,7 @@ import { aviso, baixar, copiar, erroEm, janela, ocupado } from '../ui.js';
 import { mensagemErro } from '../erros.js';
 import { botaoVersoes, versoes } from './versoes.js';
 import { gerarCodigo, avisoChave } from '../sync/ligacao.js';
-import { RepoGitHub } from '../sync/github.js';
+import { RepoGitHub, ErroAcesso } from '../sync/github.js';
 import { pinFraco } from '../cofre-local.js';
 import { abas, gerarXlsx } from '../excel.js';
 import { abrirBackup, criarBackup } from '../backup.js';
@@ -55,7 +55,7 @@ async function falhou(ctx, j, x) { if (!(await ctx.cofre.temLigacao())) location
 function ligarAparelho(ctx) {
   const eu = ctx.lig.pessoaId;
   janela('Ligar outro aparelho', html`<div class="form"><label>De quem é o aparelho?<select id="lig-pessoa">${ctx.dados.pessoas.filter((p) => !p.arquivada).map((p) => html`<option value="${p.id}"${p.id === eu && html` selected`}>${p.nome}</option>`)}</select></label>
-    <div id="lig-outra" class="form"><p class="sub">Use a chave do GitHub criada para essa pessoa. Se for o seu aparelho, deixe em branco para usar a mesma.</p><label>Chave de acesso<input id="lig-token" type="password" autocomplete="off"></label><label>Vence em (em branco se não vence)<input id="lig-vence" type="date"></label></div>
+    <div id="lig-outra" class="form"><p class="sub">Use a chave do GitHub criada para essa pessoa. Se for o seu aparelho, deixe em branco para usar a mesma.</p><label>Chave de acesso<input id="lig-token" type="text" class="segredo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"></label><label>Vence em (em branco se não vence)<input id="lig-vence" type="date"></label></div>
     <p id="erro" role="alert"></p><button type="button" class="prim" id="lig-gerar">Gerar código</button><div id="lig-saida" class="form"></div></div>`, (j) => {
     $('#lig-gerar', j).onclick = (e) => ocupado(e.currentTarget, async () => {
       erroEm(j, '');
@@ -63,7 +63,7 @@ function ligarAparelho(ctx) {
         const pessoaId = $('#lig-pessoa', j).value; const token = $('#lig-token', j).value.trim();
         if (pessoaId !== eu && !token) throw new Error('Para o aparelho de outra pessoa, use a chave criada para ela.');
         const lig = { ...ctx.lig, pessoaId, ...(token ? { token, venceEm: $('#lig-vence', j).value } : {}) };
-        await new RepoGitHub(lig).testar();
+        if (token) await chaveNova(lig); else await new RepoGitHub(lig).testar();
         const { codigo, senha } = await gerarCodigo(lig);
         montar($('#lig-saida', j), html`<label>Código<textarea id="lig-codigo" rows="4" readonly>${codigo}</textarea></label><button type="button" class="sec" data-c="codigo">Copiar código</button><p>Senha temporária: <b id="lig-senha">${senha}</b></p><p class="avs">Mande o código e a senha por caminhos diferentes (ex.: o código por mensagem e a senha por ligação) e apague as mensagens depois.</p>`);
         $('[data-c]', j).onclick = () => copiar(codigo);
@@ -71,14 +71,20 @@ function ligarAparelho(ctx) {
     });
   });
 }
+// Uma chave colada agora: se não servir, diz isso (e não que a chave deste aparelho venceu).
+async function chaveNova(lig) {
+  const repo = new RepoGitHub(lig);
+  try { await repo.testar(); } catch (x) { if (x instanceof ErroAcesso && x.motivo === 'chave') throw new Error('Essa chave não funciona: confira se colou a chave inteira (começa com github_pat_) e se ela não foi apagada no GitHub.'); throw x; }
+  return repo;
+}
 function trocarChave(ctx) {
-  janela('Trocar chave do GitHub', html`<div class="form"><label>Seu PIN<input id="t-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><label>Chave nova<input id="t-token" type="password" autocomplete="off"></label><label>Vence em (em branco se não vence)<input id="t-vence" type="date"></label><p id="erro" role="alert"></p><button type="button" class="prim" id="t-salvar">Trocar chave</button></div>`, (j, fechar) => {
+  janela('Trocar chave do GitHub', html`<div class="form"><label>Seu PIN<input id="t-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><label>Chave nova<input id="t-token" type="text" class="segredo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"></label><label>Vence em (em branco se não vence)<input id="t-vence" type="date"></label><p id="erro" role="alert"></p><button type="button" class="prim" id="t-salvar">Trocar chave</button></div>`, (j, fechar) => {
     $('#t-salvar', j).onclick = (e) => ocupado(e.currentTarget, async () => {
       erroEm(j, '');
       try {
         const token = $('#t-token', j).value.trim(); const vence = $('#t-vence', j).value;
         if (!token) throw new Error('Cole a chave nova.');
-        const repo = new RepoGitHub({ ...ctx.lig, token }); await repo.testar(); await repo.listar();
+        const repo = await chaveNova({ ...ctx.lig, token }); await repo.listar();
         const lig = await ctx.cofre.trocarToken($('#t-pin', j).value, token, vence);
         fechar(); aviso('Chave trocada'); await ctx.usarLigacao(lig);
       } catch (x) { await falhou(ctx, j, x); }

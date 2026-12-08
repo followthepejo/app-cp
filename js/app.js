@@ -1,6 +1,6 @@
 // Entrada do app: ligação do aparelho, PIN, navegação e sincronização.
 import { $, $$, html, montar, hojeISO, mesDe } from './util.js';
-import { aviso, confirmar, erroEm, ocupado } from './ui.js';
+import { aviso, confirmar, erroEm, ocupado, tecladoPin } from './ui.js';
 import { Loja } from './loja.js';
 import { criarCofre, armazemIndexedDB, pinFraco } from './cofre-local.js';
 import { novaChave, novoSal } from './sync/cripto.js';
@@ -41,12 +41,14 @@ function lerPins() {
   return a;
 }
 function telaBoasVindas() {
+  travar(false);
   montar(raiz, html`<main class="entrada"><h1>Controle CP</h1><p class="sub">Ligue este aparelho para ver e editar os pagamentos.</p>
     <button class="prim" id="tenho-codigo">Tenho um código</button><button class="sec" id="comecar">Começar do zero</button></main>`);
   $('#tenho-codigo').onclick = telaCodigo;
   $('#comecar').onclick = telaComecar;
 }
 function telaCodigo() {
+  travar(false);
   montar(raiz, html`<main class="entrada form"><h1>Ligar este aparelho</h1>
     <label>Código<textarea id="codigo" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
     <label>Senha temporária<input id="senha" autocomplete="off" autocapitalize="off" spellcheck="false"></label>${campoPin}
@@ -64,11 +66,12 @@ function telaCodigo() {
   });
 }
 function telaComecar() {
+  travar(false);
   let importacao = null;
   montar(raiz, html`<main class="entrada form"><h1>Começar do zero</h1><p class="sub">Só no primeiro aparelho. Nos outros, use "Tenho um código".</p>
     <label>Usuário do GitHub<input id="dono" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>Repositório de dados (privado)<input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-    <label>Chave de acesso<input id="token" type="password" autocomplete="off"></label>
+    <label>Chave de acesso<input id="token" type="text" class="segredo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"></label>
     <label>A chave vence em (em branco se não vence)<input id="vence" type="date"></label>
     <label>Arquivo de importação (se tiver)<input id="arquivo" type="file" accept=".json"></label>
     <div id="eu"><label>Seu nome<input id="nome" autocomplete="off"></label></div>${campoPin}
@@ -108,19 +111,21 @@ function telaComecar() {
     } catch (x) { erroEm(raiz, mensagem(x)); }
   });
 }
+// Tela do PIN fixa, sem rolar (como a tela de bloqueio do celular), com o teclado do Controle Financeiro.
+const travar = (sim) => document.body.classList.toggle('travada', sim);
 function telaPin(msg = '') {
-  montar(raiz, html`<main class="entrada"><h1>Controle CP</h1><label class="so-pin">PIN<input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
-    <p id="erro" role="alert">${msg}</p><button class="sec" id="esqueci">Esqueci o PIN</button></main>`);
-  const i = $('#pin'); i.focus();
-  let indo = false;
-  i.oninput = async () => {
-    if (indo || i.value.length < 6) return;
-    indo = true; const pin = i.value; i.value = ''; erroEm(raiz, 'Abrindo...');
-    try { await entrar(pin); } catch (x) {
-      if (!(await cofre.temLigacao())) { telaBoasVindas(); aviso(mensagem(x)); return; }
-      erroEm(raiz, mensagem(x)); indo = false; i.focus();
+  travar(true);
+  montar(raiz, html`<main class="entrada tela-pin"><img src="icones/icone-192.png" alt="" width="76" height="76" class="entrada-logo"><h1>Controle CP</h1>
+    <p class="sub" id="pin-msg">Digite seu PIN</p><div id="pin"></div>
+    <p id="erro" role="alert">${msg}</p><button class="link" id="esqueci">Esqueci o PIN</button></main>`);
+  tecladoPin($('#pin'), async (pin) => {
+    erroEm(raiz, ''); $('#pin-msg').textContent = 'Abrindo...';
+    try { await entrar(pin); return true; } catch (x) {
+      if (!(await cofre.temLigacao())) { telaBoasVindas(); aviso(mensagem(x)); return true; }
+      if ($('#pin-msg')) $('#pin-msg').textContent = 'Digite seu PIN';
+      erroEm(raiz, mensagem(x)); return false;
     }
-  };
+  });
   $('#esqueci').onclick = async () => {
     if (await confirmar('Esqueci o PIN', 'Não dá para recuperar o PIN. Você pode apagar os dados deste aparelho e ligá-lo de novo com um código. O que já foi enviado continua na nuvem; o que ainda não foi enviado daqui se perde.', 'Apagar deste aparelho')) { await cofre.apagarTudo(); telaBoasVindas(); }
   };
@@ -201,6 +206,7 @@ const ctx = {
   usarLigacao(lig) { s.lig = lig; s.repo = new RepoGitHub(lig); s.conferido = false; erroSinc = null; return enviar(); },
 };
 function montarCasca() {
+  travar(false);
   montar(raiz, html`<div id="app"><header class="topo"><h1 id="titulo"></h1><div class="topo-acoes"><button id="sinc" type="button"></button><button id="abrir-ajustes" type="button" class="sec">Ajustes</button><button id="bloquear" type="button" class="sec">Bloquear</button></div></header>
     <nav id="menu" aria-label="Telas">${MENU.map((t) => html`<button type="button" data-ir="${t}">${TELAS[t].titulo}</button>`)}</nav>
     <main id="tela"></main><aside id="lado" aria-label="Lançar"></aside></div>`);
@@ -263,7 +269,7 @@ async function iniciar() {
   if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) {
     const tinha = !!navigator.serviceWorker.controller;
     // versão nova pronta: troca já, se ainda estiver na tela do PIN e nada digitado
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !s && $('#pin') && !$('#pin').value) location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !s && $('#pin') && $('#pin').dataset.digitado === '0') location.reload(); });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   }
   navigator.storage?.persist?.();
