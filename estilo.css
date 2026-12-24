@@ -3,7 +3,7 @@
 @font-face { font-family: Nunito; src: url(fontes/nunito-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
 :root { --fundo: #17131a; --painel: #211b25; --painel2: #2d2532; --borda: #3a3040; --texto: #f3edf4; --sutil: #b3a6b8; --acento: #c23a70; --acento-texto: #f08bb0; --lavado: rgba(213, 81, 129, .17); --ok: #4cc38a; --aviso: #f2b84b; --perigo: #ff8f8f;
   --k1: #d55181; --k2: #c98500; --k3: #199e70; --k4: #3987e5; --k5: #d95926; --k6: #9085e9; --k7: #0ca30c; --k8: #e66767; --seg-t: env(safe-area-inset-top, 0px); --seg-b: env(safe-area-inset-bottom, 0px); color-scheme: dark; }
-[data-tema=claro] { --fundo: #f6f3f7; --painel: #fff; --painel2: #efe9f1; --borda: #d8cddc; --texto: #231a27; --sutil: #65586b; --acento: #b92f68; --acento-texto: #a82459; --lavado: rgba(185, 47, 104, .1); --ok: #177a4c; --aviso: #8a5a00; --perigo: #b3261e;
+:root[data-tema=claro] { --fundo: #f6f3f7; --painel: #fff; --painel2: #efe9f1; --borda: #d8cddc; --texto: #231a27; --sutil: #65586b; --acento: #b92f68; --acento-texto: #a82459; --lavado: rgba(185, 47, 104, .1); --ok: #177a4c; --aviso: #8a5a00; --perigo: #b3261e;
   --k1: #d5457f; --k2: #eda100; --k3: #1baf7a; --k4: #2a78d6; --k5: #eb6834; --k6: #6250d6; --k7: #008300; --k8: #e34948; color-scheme: light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
