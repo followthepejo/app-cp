@@ -1,6 +1,6 @@
 import { html, montar, $, fmt, lerCentavos, nomeMes, somarMes, dataBR, dataValida, AVISO_DATA } from '../util.js';
 import { aviso, erroEm, janela, ponto } from '../ui.js';
-import { devido, falta, pago, participa } from '../regras/planos.js';
+import { devido, falta, limitesMeses, pago, participa } from '../regras/planos.js';
 import { arrecadado, sugestaoPagamento } from '../regras/fornecedores.js';
 import { botaoVersoes, versoes } from './versoes.js';
 
@@ -8,6 +8,8 @@ export const titulo = 'Meses';
 let mes = null;
 export function pintar(el, ctx) {
   mes ??= ctx.mes;
+  const { de, ate } = limitesMeses(ctx.dados, ctx.mes);
+  if (mes < de) mes = de; if (mes > ate) mes = ate;
   const d = ctx.dados; const ds = d.destinos.filter((x) => !x.arquivado || arrecadado(d, x.id, mes));
   const ps = d.pessoas.filter((p) => !p.arquivada || ds.some((x) => pago(d, p.id, x.id, mes)));
   const celula = (p, x) => {
@@ -18,7 +20,7 @@ export function pintar(el, ctx) {
     return html`<span class="ok">✓ ${fmt(g)}</span>`;
   };
   const fornecedores = (x) => d.fornecedores.filter((y) => y.destinoId === x.id && y.mesRef === mes);
-  montar(el, html`<div class="mes"><button type="button" class="sec" data-anda="-1">Anterior</button><b>${nomeMes(mes)}</b><button type="button" class="sec" data-anda="1">Próximo</button></div>
+  montar(el, html`<div class="mes"><button type="button" class="sec" data-anda="-1"${mes <= de && html` disabled`}>Anterior</button><b>${nomeMes(mes)}</b><button type="button" class="sec" data-anda="1"${mes >= ate && html` disabled`}>Próximo</button></div>
     <section class="bl"><h2>Quem já pagou</h2><div class="roda"><table class="grade"><thead><tr><th>Pessoa</th>${ds.map((x) => html`<th>${x.nome}</th>`)}</tr></thead><tbody>
       ${ps.map((p) => html`<tr><td>${p.nome}</td>${ds.map((x) => html`<td>${celula(p, x)}</td>`)}</tr>`)}
       <tr class="soma"><td>Total</td>${ds.map((x) => html`<td>${fmt(arrecadado(d, x.id, mes))}</td>`)}</tr></tbody></table></div></section>

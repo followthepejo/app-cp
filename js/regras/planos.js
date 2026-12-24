@@ -1,4 +1,6 @@
 // Quanto cada pessoa deve e pagou, por destino e mês. Tudo em centavos; o mês é o de referência do lançamento.
+import { mesValido } from '../util.js';
+
 export const TOLERANCIA = 5;
 
 export const cota = (destino, pessoaId) => destino.participantes.find((p) => p.pessoaId === pessoaId)?.cota ?? 0;
@@ -45,4 +47,29 @@ export function atrasos(dados, pessoaId, antesDe) {
 function proximo(m) {
   const a = Number(m.slice(0, 4)); const n = Number(m.slice(5, 7));
   return n === 12 ? `${a + 1}-01` : `${a}-${String(n + 1).padStart(2, '0')}`;
+}
+
+// Do primeiro ao último mês que existe nos planos e lançamentos (o mês de hoje sempre entra).
+export function limitesMeses(dados, hoje) {
+  const ms = [hoje, ...dados.destinos.flatMap((d) => [...d.plano.flatMap((p) => [p.de, p.ate]), d.quitaMes]), ...[...dados.lancamentos, ...dados.fornecedores].map((l) => l.mesRef)].filter((m) => mesValido(m)).sort();
+  return { de: ms[0], ate: ms[ms.length - 1] };
+}
+
+// A mensalidade do lugar: a soma do que todos pagam no mês e a parte de cada um (null se as partes forem diferentes).
+export function mensalidade(destino, mes) {
+  const partes = destino.participantes.map((p) => devido(destino, p.pessoaId, mes));
+  return { total: partes.reduce((a, v) => a + v, 0), cada: partes.length && partes.every((v) => v === partes[0]) ? partes[0] : null };
+}
+// A de agora e as que ainda vão mudar, cada uma com o período em que vale.
+export function mensalidades(destino, hoje) {
+  const inicios = new Set(destino.plano.flatMap((p) => [p.de, proximo(p.ate)]));
+  const meses = [hoje, ...[...inicios].filter((m) => m > hoje).sort()];
+  return meses.map((de, i) => {
+    const seguinte = meses[i + 1]; const fins = destino.plano.filter((p) => de >= p.de && de <= p.ate).map((p) => p.ate).sort();
+    return { de, ate: seguinte ? anterior(seguinte) : fins[0], ...mensalidade(destino, de) };
+  }).filter((m) => m.total > 0);
+}
+function anterior(m) {
+  const a = Number(m.slice(0, 4)); const n = Number(m.slice(5, 7));
+  return n === 1 ? `${a - 1}-12` : `${a}-${String(n - 1).padStart(2, '0')}`;
 }

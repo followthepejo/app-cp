@@ -2,7 +2,7 @@
 import { novoId } from './util.js';
 import { mesclar, versao, juntarHistorico, igual, conteudo, DIAS_LIXEIRA } from './sync/mesclar.js';
 
-const LISTAS = { pessoa: 'pessoas', destino: 'destinos', lancamento: 'lancamentos', fornecedor: 'fornecedores', saldo: 'saldos', retirada: 'retiradas', anotacao: 'anotacoes' };
+const LISTAS = { pessoa: 'pessoas', destino: 'destinos', lancamento: 'lancamentos', fornecedor: 'fornecedores', saldo: 'saldos', retirada: 'retiradas', anotacao: 'anotacoes', anexo: 'anexos' };
 
 export function montarDados(mapa) {
   const d = { config: {} };

@@ -9,6 +9,7 @@ import { sincronizar } from './sync/orquestrar.js';
 import { abrirCodigo, avisoChave } from './sync/ligacao.js';
 import { mensagemErro as mensagem, semInternet } from './erros.js';
 import { lerImportacao, aplicarImportacao } from './importar.js';
+import { abrirArquivo, selarArquivo } from './arquivos.js';
 import * as inicio from './telas/inicio.js';
 import * as meses from './telas/meses.js';
 import * as lancar from './telas/lancar.js';
@@ -202,6 +203,10 @@ const ctx = {
   nome: (id) => s.loja.reg(id)?.nome || 'Pessoa apagada',
   destino: (id) => s.loja.reg(id),
   ir, aviso, tema, cofre, bloquear,
+  arquivos: {
+    async guardar(id, bytes) { const x = s; if (!x.conferido) { await x.repo.testar(); x.conferido = true; } await x.repo.gravarArquivo(id, await selarArquivo(x.chave, id, bytes)); },
+    async abrir(id) { const x = s; return abrirArquivo(x.chave, id, await x.repo.baixarArquivo(id)); },
+  },
   redesenhar: () => pintar(),
   sincronizar: () => enviar(),
   usarLigacao(lig) { s.lig = lig; s.repo = new RepoGitHub(lig); s.conferido = false; erroSinc = null; return enviar(); },

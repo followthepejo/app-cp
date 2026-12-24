@@ -10,7 +10,7 @@ import { abrirBackup, criarBackup } from '../backup.js';
 import { DIAS_LIXEIRA } from '../sync/mesclar.js';
 
 export const titulo = 'Ajustes';
-const NOMES = { pessoa: 'Pessoa', destino: 'Destino', lancamento: 'Lançamento', fornecedor: 'Pagamento', saldo: 'Saldo', retirada: 'Retirada', anotacao: 'Anotação' };
+const NOMES = { pessoa: 'Pessoa', destino: 'Destino', lancamento: 'Lançamento', fornecedor: 'Pagamento', saldo: 'Saldo', retirada: 'Retirada', anotacao: 'Anotação', anexo: 'Arquivo' };
 let nota = '';
 
 export function pintar(el, ctx) {
@@ -130,7 +130,7 @@ function editarNota(ctx, id) {
   });
 }
 function copia(ctx) {
-  janela('Fazer cópia de segurança', html`<div class="form"><label>Senha da cópia<input id="b-senha" type="password" autocomplete="new-password"></label><p class="sub">Sem essa senha não dá para abrir a cópia. Use pelo menos 8 caracteres.</p><p id="erro" role="alert"></p><button type="button" class="prim" id="b-salvar">Salvar cópia</button></div>`, (j, fechar) => {
+  janela('Fazer cópia de segurança', html`<div class="form"><label>Senha da cópia<input id="b-senha" type="password" autocomplete="new-password"></label><p class="sub">Sem essa senha não dá para abrir a cópia. Use pelo menos 8 caracteres.</p><p class="sub">Os contratos e comprovantes não entram na cópia: eles ficam na nuvem.</p><p id="erro" role="alert"></p><button type="button" class="prim" id="b-salvar">Salvar cópia</button></div>`, (j, fechar) => {
     $('#b-salvar', j).onclick = (e) => ocupado(e.currentTarget, async () => {
       const s = $('#b-senha', j).value;
       if (s.length < 8) { erroEm(j, 'Use pelo menos 8 caracteres.'); return; }

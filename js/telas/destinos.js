@@ -1,35 +1,49 @@
-import { html, montar, $, $$, fmt, lerCentavos, mesCurto, mesValido } from '../util.js';
+import { html, montar, $, $$, fmt, lerCentavos, mesCurto, mesMedio, mesValido } from '../util.js';
 import { aviso, cor, erroEm, janela, linha, ponto, segmentos } from '../ui.js';
-import { pagoTotal } from '../regras/planos.js';
+import { mensalidades, pagoTotal } from '../regras/planos.js';
 import { cobertura } from '../regras/resumo.js';
 import { arrecadado, emMaos, pagoFornecedor } from '../regras/fornecedores.js';
 import { pagoPelaCaixinha, saldoAtual, liquido } from '../regras/caixinha.js';
 import { botaoVersoes, versoes } from './versoes.js';
+import { clicou, secao } from './anexos.js';
 
 export const titulo = 'Destinos';
 const FORMAS = { contrato: 'Contrato (valor total e parcelas)', caixinha: 'Caixinha (reserva)', avulso: 'Avulso (sem parcelas)' };
 let aberto = null;
 
+// Quanto se paga por mês em cada lugar: a mensalidade de agora em destaque e as próximas mudanças.
+function mensal(x, hoje) {
+  if (x.forma === 'avulso' || !x.plano.length) return false;
+  const ms = mensalidades(x, hoje); const nome = x.forma === 'caixinha' ? 'Aporte por mês' : 'Mensalidade';
+  if (!ms.length) return linha(nome, 'Parcelas encerradas');
+  const cada = (m) => (m.cada === null ? 'partes diferentes' : `${fmt(m.cada)} por pessoa`);
+  const [m, ...outras] = ms; const comecou = m.de <= hoje;
+  const periodo = (y) => (y.de === y.ate ? `em ${mesMedio(y.de)}` : `de ${mesMedio(y.de)} a ${mesMedio(y.ate)}`);
+  return html`<div class="mensal"><div class="lin"><span>${nome}</span><b class="num">${fmt(m.total)}</b></div><p class="sub">${cada(m)}, ${comecou ? `até ${mesMedio(m.ate)}` : periodo(m)}</p>
+    ${outras.map((o) => html`<div class="lin sub"><span>Depois, ${periodo(o)}</span><span class="num">${fmt(o.total)}</span></div><p class="sub">${cada(o)}</p>`)}</div>`;
+}
+
 export function pintar(el, ctx) {
   const d = ctx.dados; const ativos = d.destinos.filter((x) => !x.arquivado); const arq = d.destinos.filter((x) => x.arquivado);
   const cartao = (x) => {
-    const editar = html`<button type="button" class="sec" data-editar-destino="${x.id}">Editar</button>`;
-    if (x.forma === 'caixinha') return html`<section class="bl"><div class="lin"><h2>${ponto(x)}</h2><b class="num">${fmt(saldoAtual(d, x.id) ?? liquido(d, x.id))}</b></div><div class="botoes"><button type="button" class="sec" data-caixinha>Abrir a Caixinha</button>${editar}</div></section>`;
+    const editar = html`<button type="button" class="sec" data-editar-destino="${x.id}">Editar destino</button>`;
+    if (x.forma === 'caixinha') return html`<section class="bl"><div class="lin"><h2>${ponto(x)}</h2><b class="num">${fmt(saldoAtual(d, x.id) ?? liquido(d, x.id))}</b></div>${mensal(x, ctx.mes)}${secao(d, x)}<div class="botoes"><button type="button" class="sec" data-caixinha>Abrir a Caixinha</button>${editar}</div></section>`;
     const c = x.forma === 'contrato' ? cobertura(d, x.id) : null; const px = pagoPelaCaixinha(d, x.id);
     const cx = d.destinos.find((y) => y.quitaId === x.id);
     const participantes = d.pessoas.filter((p) => x.participantes.some((y) => y.pessoaId === p.id) || pagoTotal(d, p.id, x.id));
     return html`<section class="bl"><div class="lin"><h2>${ponto(x)}</h2><b class="num">${c ? fmt(x.total) : fmt(arrecadado(d, x.id))}</b></div>
+      ${mensal(x, ctx.mes)}
       ${c && html`${segmentos([[cor(x), c.parcelas], [cor(cx), c.caixinha]], x.total, `Arrecadado ${fmt(c.parcelas)}`)}${linha('Arrecadado', c.parcelas)}${c.caixinha > 0 && linha(`Guardado em ${cx.nome}`, c.caixinha - px)}${px > 0 && linha('Pago pela Caixinha', px)}${linha('Falta', c.falta)}`}
       ${linha('Já pago ao fornecedor', pagoFornecedor(d, x.id) + px)}${linha('Ainda com quem paga', emMaos(d, x.id))}
       <button type="button" class="sec" data-abrir="${x.id}" aria-expanded="${String(aberto === x.id)}">${aberto === x.id ? 'Ocultar detalhes' : 'Ver por pessoa e parcelas'}</button>
       ${aberto === x.id && html`<div class="roda"><table><thead><tr><th>Pessoa</th>${c && html`<th>Total a pagar</th>`}<th>Pagou</th>${c && html`<th>Falta</th>`}</tr></thead><tbody>${participantes.map((p) => { const ct = x.participantes.find((y) => y.pessoaId === p.id)?.cota || 0; const g = pagoTotal(d, p.id, x.id); return html`<tr><td>${p.nome}</td>${c && html`<td>${fmt(ct)}</td>`}<td>${fmt(g)}</td>${c && html`<td>${fmt(Math.max(0, ct - g))}</td>`}</tr>`; })}</tbody></table></div>${x.plano.map((p) => linha(p.de === p.ate ? mesCurto(p.de) : `${mesCurto(p.de)} a ${mesCurto(p.ate)}, por mês`, p.valor))}`}
       ${c && aberto !== x.id && x.participantes.length > 0 && html`<p class="sub">Parte de cada um: ${fmt(Math.round(x.participantes.reduce((a, p) => a + p.cota, 0) / x.participantes.length))}</p>`}
-      <div class="botoes">${editar}</div></section>`;
+      ${secao(d, x)}<div class="botoes">${editar}</div></section>`;
   };
   montar(el, html`${ativos.length === 0 && html`<section class="bl"><h2>Nenhum destino</h2><p class="sub">Crie o primeiro: um contrato, uma caixinha ou um gasto avulso.</p></section>`}${ativos.map(cartao)}<button type="button" class="prim" data-novo>Novo destino</button>${arq.length > 0 && html`<h2 class="secao">Arquivados</h2>${arq.map(cartao)}`}`);
   el.onclick = (e) => {
     const b = e.target.closest('button');
-    if (!b) return;
+    if (!b || clicou(ctx, b)) return;
     if (b.dataset.novo !== undefined) editar(ctx, null);
     if (b.dataset.editarDestino) editar(ctx, b.dataset.editarDestino);
     if (b.dataset.abrir) { aberto = aberto === b.dataset.abrir ? null : b.dataset.abrir; ctx.redesenhar(); }
@@ -106,6 +120,7 @@ function editar(ctx, id) {
     q('#d-arq').onclick = () => { fechar(); ctx.loja.editar(id, { arquivado: !x.arquivado }); aviso(x.arquivado ? 'Desarquivado' : 'Arquivado', () => ctx.loja.editar(id, { arquivado: x.arquivado })); };
     q('#d-apagar').onclick = () => {
       if (usa()) { erroEm(j, 'Este destino tem lançamentos. Arquive em vez de apagar.'); return; }
+      if (ctx.dados.anexos.some((a) => a.destinoId === id)) { erroEm(j, 'Este destino tem arquivos guardados. Arquive em vez de apagar.'); return; }
       fechar(); ctx.loja.apagar(id); aviso('Destino apagado', () => ctx.loja.restaurar(id));
     };
   });

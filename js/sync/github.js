@@ -5,6 +5,8 @@ import { textoDe } from './mesclar.js';
 
 const API = 'https://api.github.com';
 const PASTA = 'dados';
+const ARQUIVOS = 'arquivos'; // contratos e comprovantes, fora da lista que é conferida a cada sincronização
+const PRAZO_ARQUIVO = 180000;
 
 // Os lançamentos ficam separados pelo mês em que foram criados (que nunca muda); o resto num pedaço só.
 export const pedacoDe = (r) => (r.tipo === 'lancamento' ? `l-${new Date(r.criadoEm).toISOString().slice(0, 7)}` : 'base');
@@ -74,5 +76,23 @@ export class RepoGitHub {
     if (r.status === 409 || r.status === 422) return { conflito: true };
     if (!r.ok) throw this.erro(r, 'gravar os dados');
     return { sha: (await r.json()).content.sha };
+  }
+
+  urlArquivo(id) { return `${this.raiz}/contents/${ARQUIVOS}/${encodeURIComponent(id)}.acp`; }
+  // O nome é sorteado e nunca se repete: se já existe, é porque um envio anterior chegou e só a resposta se perdeu.
+  async gravarArquivo(id, bytes) {
+    const body = JSON.stringify({ message: 'arquivo', content: b64(bytes) });
+    for (let t = 0; ; t++) {
+      const r = await this.f(this.urlArquivo(id), { method: 'PUT', headers: this.cab({ 'Content-Type': 'application/json' }), body, signal: AbortSignal.timeout(PRAZO_ARQUIVO) });
+      if (r.ok || r.status === 422) return;
+      if (r.status !== 409 || t >= 4) throw r.status === 409 ? new Error('A nuvem está ocupada agora. Tente de novo em instantes.') : this.erro(r, 'guardar o arquivo');
+      await new Promise((ok) => { setTimeout(ok, 400 * (t + 1)); }); // outro aparelho gravou no mesmo instante
+    }
+  }
+  async baixarArquivo(id) {
+    const r = await this.f(this.urlArquivo(id), { headers: this.cab({ Accept: 'application/vnd.github.raw+json' }), signal: AbortSignal.timeout(PRAZO_ARQUIVO) });
+    if (r.status === 404) throw new Error('Esse arquivo não está na nuvem.');
+    if (!r.ok) throw this.erro(r, 'baixar o arquivo');
+    return new Uint8Array(await r.arrayBuffer());
   }
 }
