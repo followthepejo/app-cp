@@ -1,6 +1,6 @@
 // Entrada do app: ligação do aparelho, PIN, navegação e sincronização.
 import { $, $$, html, montar, hojeISO, mesDe } from './util.js';
-import { aviso, confirmar, erroEm, ocupado, tecladoPin } from './ui.js';
+import { aviso, confirmar, erroEm, ligarMoeda, ocupado, tecladoPin } from './ui.js';
 import { Loja } from './loja.js';
 import { criarCofre, armazemIndexedDB, pinFraco } from './cofre-local.js';
 import { novaChave, novoSal } from './sync/cripto.js';
@@ -24,6 +24,7 @@ const FORA_MS = 5 * 60000; const ENVIO_MS = 3000; const CICLO_MS = 60000;
 const cofre = criarCofre(armazemIndexedDB());
 const raiz = $('#raiz');
 const largo = matchMedia('(min-width: 900px)');
+ligarMoeda();
 let s = null; // sessão aberta: { loja, lig, chave, repo, cache }
 
 // ---------- tema (fica só neste aparelho) ----------

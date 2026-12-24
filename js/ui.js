@@ -1,5 +1,5 @@
 // Peças de tela usadas em vários lugares.
-import { html, montar, $, $$, fmt } from './util.js';
+import { html, montar, $, $$, fmt, formatarDigitos, lerCentavos } from './util.js';
 
 export const cor = (d) => `c${((d?.cor || 1) - 1) % 8 + 1}`;
 export const ponto = (d) => html`<span class="pt ${cor(d)}">${d ? d.nome : 'Destino apagado'}</span>`;
@@ -98,4 +98,32 @@ export function tecladoPin(alvo, aoCompletar) {
     }
   }
   pontos();
+}
+
+// Campos de dinheiro (data-moeda), como no Controle Financeiro: digita só números e o ponto e a vírgula aparecem.
+export function ligarMoeda() {
+  const campo = (e) => (e.target.matches?.('input[data-moeda]') ? e.target : null);
+  // captura: formata antes de a tela ler o campo
+  document.addEventListener('input', (e) => {
+    const el = campo(e);
+    if (!el) return;
+    const colado = e.inputType === 'insertFromPaste' ? lerCentavos(el.value) : null; // colar "390" é 390,00
+    const novo = colado === null ? formatarDigitos(el.value) : fmt(colado);
+    el.value = novo === '0,00' && /^delete/.test(e.inputType || '') ? '' : novo; // apagando até o fim, o campo fica vazio
+  }, true);
+  document.addEventListener('focusin', (e) => {
+    const el = campo(e);
+    if (!el) return;
+    el.dataset.valorInicial = el.value; el.dataset.mudou = '';
+    setTimeout(() => { if (document.activeElement === el) el.select(); }, 0);
+  });
+  // No iPhone, quando o campo é reformatado durante a digitação, o "change" às vezes não vem ao sair: dispara aqui.
+  document.addEventListener('change', (e) => { const el = campo(e); if (el) el.dataset.mudou = '1'; }, true);
+  document.addEventListener('focusout', (e) => {
+    const el = campo(e);
+    if (!el || el.dataset.valorInicial === undefined) return;
+    const falta = el.value !== el.dataset.valorInicial && !el.dataset.mudou;
+    delete el.dataset.valorInicial;
+    if (falta) el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, true);
 }

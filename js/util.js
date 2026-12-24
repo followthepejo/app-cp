@@ -42,6 +42,12 @@ export function fmt(c) {
   return `${c < 0 ? '-' : ''}${String(Math.floor(a / 100)).replace(/\B(?=(\d{3})+$)/g, '.')},${String(a % 100).padStart(2, '0')}`;
 }
 
+// Digitar dinheiro como em máquina de cartão: 1 -> 0,01; 1234 -> 12,34; 123456 -> 1.234,56.
+export function formatarDigitos(txt) {
+  const dig = String(txt ?? '').replace(/\D/g, '').slice(0, 11);
+  return dig ? fmt(Number(dig)) : '';
+}
+
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const dd = (n) => String(n).padStart(2, '0');
 export const hojeISO = (d = new Date()) => `${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}`;

@@ -30,7 +30,7 @@ export function pintar(el, ctx) {
     <section class="bl">${linha('Colocado do bolso', colocado(d, id))}${ret > 0 && linha('Retirado', -ret)}${linha(`Rendimento${u ? ` até ${dataBR(u.data)}` : ''}`, rend === null ? 'sem saldo ainda' : rend < 0 ? 'confira' : rend)}${sb !== null && linha('Sobra prevista', sb)}
       ${rend !== null && rend < 0 && html`<p class="avs">O saldo está ${fmt(-rend)} menor que o colocado. Confira os lançamentos.</p>`}</section>
     <section class="bl form">${chips(acoes, acao, 'acao')}${acao === 'aporte' && chips(pessoas.map((p) => [p.id, p.nome]), quem, 'quem')}
-      <div class="duas"><label>${acao === 'saldo' ? 'Saldo no banco' : 'Valor'}<input id="cx-valor" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${acao === 'quitar' && alvo > 0 ? fmt(alvo) : ''}"></label><label>Data<input id="cx-data" type="date" value="${ctx.hoje}"></label></div>
+      <div class="duas"><label>${acao === 'saldo' ? 'Saldo no banco' : 'Valor'}<input id="cx-valor" inputmode="numeric" data-moeda autocomplete="off" placeholder="0,00" value="${acao === 'quitar' && alvo > 0 ? fmt(alvo) : ''}"></label><label>Data<input id="cx-data" type="date" value="${ctx.hoje}"></label></div>
       ${acao === 'retirada' && html`<label>Motivo<input id="cx-motivo" autocomplete="off" maxlength="120"></label>`}${acao === 'quitar' && html`<p class="sub">Registra o pagamento de ${contrato.nome} e a retirada da caixinha juntos.</p>`}
       <p id="erro" role="alert"></p><button type="button" class="prim" id="cx-salvar">${{ saldo: 'Salvar saldo', aporte: 'Salvar aporte', retirada: 'Salvar retirada', quitar: 'Registrar pagamento' }[acao]}</button></section>
     <section class="bl"><div class="lin"><h2>Quanto cada um colocou</h2><b class="num">${fmt(porP.reduce((a, x) => a + x[1], 0))}</b></div>${porP.map(([p, v]) => html`<div class="pess-fixa">${linha(p.nome, v)}<div class="barra" data-larg="${porcento(v, maior).toFixed(2)}"><i class="${cor(cx)}" data-peso="1" title="${p.nome}: ${fmt(v)}"></i></div></div>`)}</section>
@@ -70,7 +70,7 @@ export function pintar(el, ctx) {
 function editarMovimento(ctx, id, tipo) {
   if (tipo === 'aporte') { editarLancamento(ctx, id); return; }
   const r = ctx.loja.reg(id);
-  janela(`Editar: ${TIPOS[tipo]}`, html`<div class="form"><label>Valor<input id="m-valor" inputmode="decimal" autocomplete="off" value="${fmt(r.valor)}"></label><label>Data<input id="m-data" type="date" value="${r.data}"></label>${tipo === 'retirada' && html`<label>Motivo<input id="m-motivo" autocomplete="off" maxlength="120" value="${r.motivo}"></label>`}<p id="erro" role="alert"></p><button type="button" class="prim" id="m-salvar">Salvar</button></div>`, (d, fechar) => {
+  janela(`Editar: ${TIPOS[tipo]}`, html`<div class="form"><label>Valor<input id="m-valor" inputmode="numeric" data-moeda autocomplete="off" value="${fmt(r.valor)}"></label><label>Data<input id="m-data" type="date" value="${r.data}"></label>${tipo === 'retirada' && html`<label>Motivo<input id="m-motivo" autocomplete="off" maxlength="120" value="${r.motivo}"></label>`}<p id="erro" role="alert"></p><button type="button" class="prim" id="m-salvar">Salvar</button></div>`, (d, fechar) => {
     $('#m-salvar', d).onclick = () => {
       const valor = lerCentavos($('#m-valor', d).value); const data = $('#m-data', d).value;
       if (valor === null || (!valor && tipo !== 'saldo') || !data) { erroEm(d, 'Preencha o valor (ex.: 390,00) e a data.'); return; }

@@ -43,7 +43,7 @@ function formulario(el, ctx, r, { id = null, titulo: comTitulo = false, aoSalvar
   const opcoes = ctx.dados.destinos.filter((d) => !d.arquivado);
   montar(el, html`${comTitulo && html`<h2 class="lado-titulo">Lançar</h2>`}<div class="form">
     ${chips(pessoas.map((p) => [p.id, p.nome]), r.quem, 'quem')}
-    <label>Quanto enviou<input class="grande" id="valor" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${r.valor}"></label>
+    <label>Quanto enviou<input class="grande" id="valor" inputmode="numeric" data-moeda autocomplete="off" placeholder="0,00" value="${r.valor}"></label>
     <div class="duas"><label>Data<input type="date" id="data" value="${r.data}"></label>
       <label>Mês de referência<select id="mesRef">${meses.map((m) => html`<option value="${m}"${m === mesAtual() && html` selected`}>${mesMedio(m)}</option>`)}</select></label></div>
     <label>Para onde<select id="modo"><option value="">Dividir entre os destinos</option>${opcoes.map((d) => html`<option value="${d.id}"${d.id === r.modo && html` selected`}>Só ${d.nome}</option>`)}</select></label>
@@ -65,7 +65,7 @@ function formulario(el, ctx, r, { id = null, titulo: comTitulo = false, aoSalvar
   }
   function pintaPartes() {
     const ps = partes();
-    montar(q('#partes'), html`<h3>Para onde vai</h3>${visiveis(ps).map((d) => html`<label class="parte">${ponto(d)}<input data-parte="${d.id}" inputmode="decimal" autocomplete="off" value="${fmt(ps[d.id] || 0)}"${!!r.modo && html` readonly`}></label>`)}<p id="conta" class="avs"></p><button type="button" class="sec" id="redividir">Dividir de novo</button>`);
+    montar(q('#partes'), html`<h3>Para onde vai</h3>${visiveis(ps).map((d) => html`<label class="parte">${ponto(d)}<input data-parte="${d.id}" inputmode="numeric" data-moeda autocomplete="off" value="${fmt(ps[d.id] || 0)}"${!!r.modo && html` readonly`}></label>`)}<p id="conta" class="avs"></p><button type="button" class="sec" id="redividir">Dividir de novo</button>`);
     q('#redividir').onclick = () => { r.manual = null; pintaPartes(); };
     const at = atrasos(ctx.dados, r.quem, mesAtual()); const ms = [...new Set(at.map((a) => a.mes))];
     montar(q('#abertos'), ms.length ? html`<p class="avs">Em aberto: ${ms.slice(0, 6).map((m, i) => html`${i > 0 && ', '}${nomeMes(m)}`)}${ms.length > 6 && ` e mais ${ms.length - 6}`}. Se for pagamento de um desses meses, troque o mês de referência.</p>` : '');

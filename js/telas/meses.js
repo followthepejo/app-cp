@@ -38,7 +38,7 @@ export function pintar(el, ctx) {
 // Registrar ou corrigir um pagamento feito ao fornecedor.
 export function pagamento(ctx, { id = null, destinoId, mesRef }) {
   const r = id ? ctx.loja.reg(id) : { destinoId, mesRef, valor: sugestaoPagamento(ctx.dados, destinoId, mesRef), data: ctx.hoje };
-  janela(`Pagamento: ${ctx.destino(r.destinoId)?.nome || ''}`, html`<div class="form"><p class="sub">${nomeMes(r.mesRef)}</p><label>Valor<input id="f-valor" inputmode="decimal" autocomplete="off" value="${r.valor ? fmt(r.valor) : ''}"></label><label>Data<input id="f-data" type="date" value="${r.data}"></label><p id="erro" role="alert"></p><button type="button" class="prim" id="f-salvar">Salvar pagamento</button></div>`, (d, fechar) => {
+  janela(`Pagamento: ${ctx.destino(r.destinoId)?.nome || ''}`, html`<div class="form"><p class="sub">${nomeMes(r.mesRef)}</p><label>Valor<input id="f-valor" inputmode="numeric" data-moeda autocomplete="off" value="${r.valor ? fmt(r.valor) : ''}"></label><label>Data<input id="f-data" type="date" value="${r.data}"></label><p id="erro" role="alert"></p><button type="button" class="prim" id="f-salvar">Salvar pagamento</button></div>`, (d, fechar) => {
     $('#f-salvar', d).onclick = () => {
       const valor = lerCentavos($('#f-valor', d).value); const data = $('#f-data', d).value;
       if (!valor || !data) { erroEm(d, 'Preencha o valor (ex.: 390,00) e a data.'); return; }
