@@ -139,3 +139,5 @@ dialog header { position: sticky; top: 0; z-index: 1; background: var(--painel);
 .visor-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .visor-barra .sub { flex: 1; } .visor-barra [data-z] { min-width: 44px; font-size: 20px; }
 .visor-area { overflow: auto; background: var(--fundo); border-radius: 10px; min-height: 0; -webkit-overflow-scrolling: touch; } .visor-area img { display: block; width: 100%; height: auto; }
 .visor-pagina { background: #fff; color: #333; margin: 0 0 10px; } .visor-pagina canvas { display: block; width: 100%; height: 100%; }
+.soltar { outline: 3px dashed var(--acento-texto); outline-offset: -3px; }
+@media (hover: none), (pointer: coarse) { .so-pc { display: none; } }
